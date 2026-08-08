@@ -21,7 +21,7 @@ MCP-сервер знаний по 1С:Enterprise (BSL) для AI-агентов
 ## Деплой на сервер
 
 ```bash
-git clone <URL-этого-репо> 1c-agent-mcp
+git clone https://github.com/shubandaniil-beep/1c-agent-mcp.git
 cd 1c-agent-mcp
 ./fetch_data.sh                 # тянет ~390MB данных с Hugging Face
 ./venv/bin/python3 -m venv venv && venv/bin/pip install -r requirements.txt
@@ -55,7 +55,7 @@ docker compose up -d --build
 
 ### Вариант A — как плагин (проще всего)
 ```
-/plugin marketplace add <ваш-github>/1c-agent-mcp
+/plugin marketplace add shubandaniil-beep/1c-agent-mcp
 /plugin install 1c-bsl-knowledge@1c-bsl-tools
 ```
 URL сервера плагин берёт из переменной окружения `ONEC_MCP_URL`
