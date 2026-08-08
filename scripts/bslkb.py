@@ -349,6 +349,54 @@ def cmd_show(args):
 
 
 # --- Валидация ---------------------------------------------------------------
+NEW_RE = re.compile(r"\bНовый\s+([А-Яа-яЁёA-Za-z][А-Яа-яЁёA-Za-z0-9_]*)", re.UNICODE)
+
+
+def check_invented_types(paths):
+    """
+    Ловит выдуманные объекты платформы по корпусу реального кода.
+
+    Линтер этого НЕ умеет — проверено: «Новый ПочтовыйКлиент» он пропускает молча.
+    Зато в 638k процедур настоящего кода несуществующий объект не встречается
+    ни разу, а настоящий — сотни раз. Это и есть критерий.
+    """
+    if not os.path.exists(KNOWLEDGE_DB):
+        return []
+    conn = sqlite3.connect(f"file:{KNOWLEDGE_DB}?mode=ro", uri=True)
+    try:
+        conn.execute("SELECT 1 FROM known_types LIMIT 1")
+    except sqlite3.OperationalError:
+        return []  # старый корпус без таблицы типов
+    findings = []
+    for p in paths:
+        try:
+            text = open(p, encoding="utf-8-sig", errors="ignore").read()
+        except OSError:
+            continue
+        for m in NEW_RE.finditer(text):
+            t = m.group(1)
+            row = conn.execute("SELECT n FROM known_types WHERE name=?", (t,)).fetchone()
+            n = row[0] if row else 0
+            if n == 0:
+                line = text.count("\n", 0, m.start()) + 1
+                findings.append((p, line, "Error", t, n))
+            elif n <= 2:
+                line = text.count("\n", 0, m.start()) + 1
+                findings.append((p, line, "Warning", t, n))
+    conn.close()
+    return findings
+
+
+def _bsl_files(target):
+    if os.path.isfile(target):
+        return [target]
+    out = []
+    for root, dirs, files in os.walk(target):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        out += [os.path.join(root, f) for f in files if f.lower().endswith(BSL_EXT)]
+    return out
+
+
 def cmd_validate(args):
     binary = _bsl_ls_binary()
     if not binary:
@@ -407,12 +455,27 @@ def cmd_validate(args):
             shown += 1
         total += len(diags)
 
-    if shown == 0:
+    # Вторая проверка: несуществующие объекты платформы. Линтер их не ловит.
+    invented = check_invented_types(_bsl_files(target))
+    if invented:
+        print("\nВыдуманные объекты платформы (нет в 638k процедур реального кода):")
+        base = os.path.realpath(srcdir)
+        for p, line, sev, t, n in invented:
+            rp = os.path.realpath(p)
+            rel = os.path.relpath(rp, base) if rp.startswith(base) else rp
+            if n == 0:
+                print(f"  Error       строка {line:<5} «Новый {t}» — такого объекта не существует")
+            else:
+                print(f"  Warning     строка {line:<5} «Новый {t}» — встречается всего {n} раз, проверьте")
+            print(f"              {rel}")
+        print("  Найдите верное имя:  bslkb.py search \"<что нужно сделать>\"")
+
+    if shown == 0 and not invented:
         print("Замечаний нет — код проходит проверку платформы 8.3.")
-    else:
+    elif shown:
         hidden = total - shown
         tail = f" (ещё {hidden} рекомендаций, покажет --all)" if hidden > 0 and not args.all else ""
-        print(f"\nВсего замечаний: {shown}{tail}")
+        print(f"\nВсего замечаний линтера: {shown}{tail}")
     return 0
 
 
