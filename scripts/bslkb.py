@@ -63,11 +63,17 @@ def _download(url, dest, label):
     err(f"Качаю {label}...")
     tmp = dest + ".part"
 
+    state = {"last": -1}
+
     def hook(blocks, bs, total):
-        if total > 0:
-            pct = min(100, blocks * bs * 100 // total)
-            if pct % 10 == 0:
-                err(f"  {pct}% ({total // 1_000_000} МБ)")
+        if total <= 0:
+            return
+        pct = min(100, blocks * bs * 100 // total)
+        # печатаем каждые 10%, но ровно один раз на отметку
+        step = pct - pct % 10
+        if step > state["last"]:
+            state["last"] = step
+            err(f"  {step}% из {total // 1_000_000} МБ")
 
     try:
         urllib.request.urlretrieve(url, tmp, reporthook=hook)
@@ -116,24 +122,40 @@ def _install_bsl_ls():
         z.extractall(BSL_LS_DIR)
     os.remove(zp)
     b = _bsl_ls_binary()
-    if b:
-        os.chmod(b, 0o755)
-        # снимаем карантин macOS, иначе Gatekeeper заблокирует запуск
-        if plat == "darwin":
-            subprocess.run(["xattr", "-dr", "com.apple.quarantine", BSL_LS_DIR],
-                           capture_output=True)
+    if not b:
+        raise SystemExit("Валидатор распакован, но исполняемый файл не найден — "
+                         f"проверьте содержимое {BSL_LS_DIR}")
+    os.chmod(b, 0o755)
+    # Бандл тащит свою JRE — ей тоже нужны права на запуск, иначе валидатор
+    # стартует и падает.
+    for root, dirs, files in os.walk(BSL_LS_DIR):
+        if os.path.basename(root) in ("bin", "MacOS", "lib"):
+            for f in files:
+                p = os.path.join(root, f)
+                if not f.endswith((".jar", ".txt", ".json", ".properties")):
+                    try:
+                        os.chmod(p, 0o755)
+                    except OSError:
+                        pass
+    # снимаем карантин macOS, иначе Gatekeeper заблокирует запуск
+    if plat == "darwin":
+        subprocess.run(["xattr", "-dr", "com.apple.quarantine", BSL_LS_DIR],
+                       capture_output=True)
     err("Валидатор готов.")
 
 
 def _bsl_ls_binary():
+    """
+    Ищем строго по имени, без проверки X_OK: zipfile в Python не сохраняет
+    бит исполняемости, поэтому сразу после распаковки файл не executable.
+    Права выставляются отдельно в _install_bsl_ls().
+    """
     if not os.path.isdir(BSL_LS_DIR):
         return None
     for root, dirs, files in os.walk(BSL_LS_DIR):
         for f in files:
             if f in ("bsl-language-server", "bsl-language-server.exe"):
-                p = os.path.join(root, f)
-                if os.access(p, os.X_OK) or f.endswith(".exe"):
-                    return p
+                return os.path.join(root, f)
     return None
 
 
