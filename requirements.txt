@@ -1,5 +1,0 @@
-mcp==2.0.0
-pyarrow
-beautifulsoup4
-lxml
-pyyaml
