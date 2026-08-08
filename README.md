@@ -24,7 +24,7 @@
 ## Установка
 
 ```
-/plugin marketplace add shubandaniil-beep/1c-agent-mcp
+/plugin marketplace add shubandaniil-beep/onec-bsl
 /plugin install onec-bsl@onec-tools
 ```
 
