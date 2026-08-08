@@ -1,0 +1,14 @@
+{
+  "name": "1c-bsl-knowledge",
+  "description": "Retrieval-инструменты для разработки на 1С:Enterprise (BSL): поиск по корпусу ~450k реальных процедур/функций + документации its.1c.ru/Habr, плюс индекс подключённых конфигураций для переиспользования кода вместо дублирования.",
+  "version": "0.1.0",
+  "author": {
+    "name": "danik"
+  },
+  "mcpServers": {
+    "1c-bsl-knowledge": {
+      "type": "http",
+      "url": "${ONEC_MCP_URL:-http://192.168.8.153:8765/mcp}"
+    }
+  }
+}

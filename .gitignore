@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+data/knowledge.db
+data/code/*.parquet
+data/projects/*.db
+data/docs/data_its/
+data/docs/data_habr/
+source_projects/
+.DS_Store

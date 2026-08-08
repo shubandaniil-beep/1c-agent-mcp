@@ -1,0 +1,13 @@
+{
+  "name": "1c-bsl-tools",
+  "owner": {
+    "name": "danik"
+  },
+  "plugins": [
+    {
+      "name": "1c-bsl-knowledge",
+      "source": "./",
+      "description": "MCP-доступ к базе знаний 1С:BSL (код + документация) и к индексам подключённых конфигураций"
+    }
+  ]
+}
